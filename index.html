@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>나의 캠퍼스 DNA 진단 - 밸런스 게임</title>
+    <style>
+        :root { --primary: #4A90E2; --secondary: #F5A623; --bg: #F0F4F8; --white: #FFFFFF; }
+        body { font-family: 'Pretendard', -apple-system, sans-serif; background-color: var(--bg); display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 20px; box-sizing: border-box; }
+        #game-container { background: var(--white); width: 100%; max-width: 450px; padding: 40px 30px; border-radius: 24px; box-shadow: 0 15px 35px rgba(0,0,0,0.08); text-align: center; }
+        .progress-bar { width: 100%; height: 6px; background: #EEE; border-radius: 10px; margin-bottom: 30px; overflow: hidden; }
+        #progress { width: 0%; height: 100%; background: var(--primary); transition: width 0.4s ease; }
+        .step-info { font-size: 13px; color: #AAA; margin-bottom: 8px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; }
+        .question { font-size: 20px; font-weight: 800; margin-bottom: 40px; line-height: 1.5; color: #222; word-break: keep-all; }
+        .options { display: flex; flex-direction: column; gap: 12px; }
+        button.option-btn { padding: 18px 20px; font-size: 16px; border: 2px solid #E2E8F0; background: white; color: #444; border-radius: 16px; cursor: pointer; transition: all 0.2s; font-weight: 600; line-height: 1.4; }
+        button.option-btn:hover { border-color: var(--primary); background: #F0F7FF; color: var(--primary); transform: translateY(-2px); }
+        #result-area { display: none; }
+        .result-emoji { font-size: 64px; margin-bottom: 20px; }
+        .result-title { font-size: 26px; font-weight: 800; color: var(--primary); margin-bottom: 16px; }
+        .result-desc { font-size: 16px; line-height: 1.7; color: #555; background: #F8FAFC; padding: 25px; border-radius: 18px; margin-bottom: 25px; word-break: keep-all; }
+        .reset-btn { background: #333; color: white; border: none; padding: 15px 30px; border-radius: 12px; cursor: pointer; font-weight: 600; width: 100%; }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <div id="quiz-area">
+        <div class="progress-bar"><div id="progress"></div></div>
+        <div class="step-info" id="step-count">Question 1 / 10</div>
+        <div class="question" id="question-text">나의 캠퍼스 DNA를 찾는 중...</div>
+        <div class="options">
+            <button class="option-btn" onclick="selectOption('A')" id="option-a">선택 A</button>
+            <button class="option-btn" onclick="selectOption('B')" id="option-b">선택 B</button>
+        </div>
+    </div>
+
+    <div id="result-area">
+        <div class="result-emoji" id="result-emoji">🧬</div>
+        <div style="font-size: 14px; color: #888; margin-bottom: 5px; font-weight: 600;">진단 완료! 나의 캠퍼스 DNA는?</div>
+        <div class="result-title" id="type-name">유형 이름</div>
+        <div class="result-desc" id="type-desc">유형 설명</div>
+        <button class="reset-btn" onclick="location.reload()">다시 테스트하기</button>
+    </div>
+</div>
+
+<script>
+    const questions = [
+        { q: "강의실에 들어섰을 때 나의 본능적인 자리는?", a: "필기에 집중하기 좋은 '앞자리'", b: "동기들과 소통하기 좋은 '뒷자리'" },
+        { q: "오늘의 점심 메뉴를 결정할 때?", a: "미리 찾아둔 '맛집 리스트' 확인", b: "그때그때 발길 닿는 대로 '즉흥 결정'" },
+        { q: "팀 프로젝트에서 맡고 싶은 역할은?", a: "자료 조사와 'PPT 제작' (내용 중심)", b: "의견 조율과 '발표' (소통 중심)" },
+        { q: "관심 있는 동아리의 성격은?", a: "취업과 역량에 도움 되는 '학술/실무'", b: "즐거움과 인맥을 쌓는 '취미/친목'" },
+        { q: "과제가 쏟아지는 주말, 나의 행동은?", a: "미리 끝내고 '마음 편히 쉬기'", b: "놀 거 다 놀고 '막판에 스퍼트'" },
+        { q: "게시판에서 더 눈길이 가는 소식은?", a: "성적 장학금 및 '교환학생' 공고", b: "축제 기획단 및 '대외활동' 모집" },
+        { q: "에너지를 충전하는 나만의 방법은?", a: "혼자 조용히 즐기는 '나만의 시간'", b: "사람들과 왁자지껄 떠드는 '모임'" },
+        { q: "수강신청 시 과목을 선택하는 기준은?", a: "취업과 진로에 유리한 '실무 과목'", b: "평소 궁금했던 분야의 '교양 과목'" },
+        { q: "캠퍼스 내에서 내가 선호하는 장소는?", a: "열공 분위기의 '도서관/스터디존'", b: "풍경이 예쁜 '교내 카페/잔디광장'" },
+        { q: "종강 날, 가장 뿌듯할 것 같은 결과물은?", a: "완벽한 학점이 찍힌 성적표", b: "동기들과 함께한 추억 가득한 사진" }
+    ];
+
+    let currentStep = 0;
+    let scoreA = 0;
+
+    function renderQuestion() {
+        if (currentStep < questions.length) {
+            const q = questions[currentStep];
+            document.getElementById('question-text').innerText = q.q;
+            document.getElementById('option-a').innerText = q.a;
+            document.getElementById('option-b').innerText = q.b;
+            document.getElementById('step-count').innerText = `Question ${currentStep + 1} / 10`;
+            document.getElementById('progress').style.width = ((currentStep + 1) / questions.length) * 100 + '%';
+        } else {
+            showResult();
+        }
+    }
+
+    function selectOption(choice) {
+        if (choice === 'A') scoreA++;
+        currentStep++;
+        renderQuestion();
+    }
+
+    function showResult() {
+        document.getElementById('quiz-area').style.display = 'none';
+        document.getElementById('result-area').style.display = 'block';
+
+        let name = "", desc = "", emoji = "";
+
+        if (scoreA >= 8) {
+            emoji = "🔥"; name = "확신의 [갓생 마스터]";
+            desc = "성취감이 원동력인 당신! 계획대로 착착 움직이는 캠퍼스의 든든한 리더입니다. 높은 목표를 향해 달릴 때 가장 빛이 나요.";
+        } else if (scoreA >= 6) {
+            emoji = "🎯"; name = "스마트한 [실속파 전략가]";
+            desc = "공부와 휴식의 효율을 아는 당신! 필요한 성과를 놓치지 않으면서도 유연하게 대학 생활을 즐기는 스마트한 인재입니다.";
+        } else if (scoreA >= 4) {
+            emoji = "🌿"; name = "낭만 가득 [캠퍼스 로맨티스트]";
+            desc = "나만의 속도를 소중히 여기는 당신! 경쟁보다는 여유를, 결과보다는 과정을 즐기며 캠퍼스의 소박한 행복을 찾아냅니다.";
+        } else if (scoreA >= 2) {
+            emoji = "🗺️"; name = "호기심 많은 [자유로운 탐험가]";
+            desc = "학교 울타리 너머가 궁금한 당신! 새로운 경험과 도전을 즐기며, 다양한 사람들과 교류할 때 아이디어가 샘솟는 모험가 스타일입니다.";
+        } else {
+            emoji = "✨"; name = "존재 자체가 빛나는 [핵인싸]";
+            desc = "사람이 곧 에너지인 당신! 누구와도 금방 친해지는 친화력을 가졌네요. 당신이 가는 곳마다 웃음꽃이 피는 진정한 분위기 메이커입니다.";
+        }
+
+        document.getElementById('result-emoji').innerText = emoji;
+        document.getElementById('type-name').innerText = name;
+        document.getElementById('type-desc').innerText = desc;
+    }
+    renderQuestion();
+</script>
+</body>
+</html>
